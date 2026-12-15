@@ -5,235 +5,231 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#05070b">
-
   <title>TIAFLIX — Administração</title>
 
-  <link rel="stylesheet" href="admin.css">
+  <link rel="stylesheet" href="admin.css?v=20261215">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase.js"></script>
-  <script defer src="admin.js"></script>
+  <script src="supabase.js?v=20261215"></script>
+  <script defer src="admin.js?v=20261215lote"></script>
 </head>
 
 <body>
-  <main class="shell">
+<main class="shell">
 
-    <header class="topbar">
-      <a class="brand" href="index.html">
-        TIA<span>FLIX</span>
-      </a>
+  <header class="topbar">
+    <a class="brand" href="index.html">TIA<span>FLIX</span></a>
+    <span class="admin-tag">PAINEL ADMINISTRATIVO</span>
+  </header>
 
-      <span class="admin-tag">
-        PAINEL ADMINISTRATIVO
-      </span>
-    </header>
+  <section id="dashboardView">
 
-    <section id="dashboardView">
-
-      <div class="welcome">
-        <div>
-          <p class="eyebrow">GERENCIAMENTO</p>
-          <h1>Seu catálogo</h1>
-          <p class="muted">
-            Cadastre e organize filmes e séries.
-          </p>
-        </div>
-
-        <span class="admin-tag">ACESSO DIRETO</span>
+    <div class="welcome">
+      <div>
+        <p class="eyebrow">GERENCIAMENTO</p>
+        <h1>Seu catálogo</h1>
+        <p class="muted">Cadastre e organize filmes e séries.</p>
       </div>
+      <span class="admin-tag">ACESSO DIRETO</span>
+    </div>
 
-      <div class="stats">
-        <article class="stat">
-          <span>Filmes</span>
-          <strong id="movieCount">—</strong>
-        </article>
+    <div class="stats">
+      <article class="stat">
+        <span>Filmes</span>
+        <strong id="movieCount">—</strong>
+      </article>
+      <article class="stat">
+        <span>Séries</span>
+        <strong id="seriesCount">—</strong>
+      </article>
+      <article class="stat">
+        <span>Total</span>
+        <strong id="totalCount">—</strong>
+      </article>
+    </div>
 
-        <article class="stat">
-          <span>Séries</span>
-          <strong id="seriesCount">—</strong>
-        </article>
+    <div class="columns">
 
-        <article class="stat">
-          <span>Total</span>
-          <strong id="totalCount">—</strong>
-        </article>
-      </div>
+      <section class="panel">
+        <p class="eyebrow">NOVO CONTEÚDO</p>
+        <h2 id="formHeading">Adicionar título</h2>
 
-      <div class="columns">
+        <form id="mediaForm">
+          <input id="mediaId" type="hidden">
 
-        <section class="panel">
-          <p class="eyebrow">NOVO CONTEÚDO</p>
+          <label>
+            Tipo
+            <select id="mediaType">
+              <option value="movie">Filme</option>
+              <option value="series">Série</option>
+            </select>
+          </label>
 
-          <h2 id="formHeading">Adicionar título</h2>
+          <label>
+            Título
+            <input id="title" required maxlength="180"
+              placeholder="Nome do filme ou série">
+          </label>
 
-          <form id="mediaForm">
+          <label>
+            Descrição
+            <textarea id="description" rows="3"
+              placeholder="Sinopse"></textarea>
+          </label>
 
-            <input id="mediaId" type="hidden">
-
+          <div class="two">
             <label>
-              Tipo
-              <select id="mediaType">
-                <option value="movie">Filme</option>
-                <option value="series">Série</option>
-              </select>
+              Ano
+              <input id="year" inputmode="numeric" placeholder="2026">
             </label>
 
             <label>
-              Título
-              <input
-                id="title"
-                required
-                maxlength="180"
-                placeholder="Nome do filme ou série"
-              >
+              Categoria
+              <input id="category" placeholder="Ação, Animação...">
             </label>
+          </div>
 
-            <label>
-              Descrição
-              <textarea
-                id="description"
-                rows="3"
-                placeholder="Sinopse"
-              ></textarea>
-            </label>
+          <label>
+            URL da capa
+            <input id="poster" type="url" placeholder="https://...">
+          </label>
 
-            <div class="two">
-              <label>
-                Ano
-                <input id="year" inputmode="numeric" placeholder="2026">
-              </label>
+          <label>
+            URL do banner/fundo
+            <input id="backdrop" type="url" placeholder="https://...">
+          </label>
 
-              <label>
-                Categoria
-                <input id="category" placeholder="Ação, Animação...">
-              </label>
-            </div>
-
-            <label>
-              URL da capa
-              <input id="poster" type="url" placeholder="https://...">
-            </label>
-
-            <label>
-              URL do banner/fundo
-              <input id="backdrop" type="url" placeholder="https://...">
-            </label>
-
+          <div id="movieFields">
             <label>
               Link de reprodução / Drive
-              <input
-                id="videoUrl"
-                type="url"
-                placeholder="https://drive.google.com/..."
-              >
+              <input id="videoUrl" type="url"
+                placeholder="https://drive.google.com/...">
             </label>
 
             <label>
               Duração
               <input id="duration" placeholder="1h 45min">
             </label>
+          </div>
 
-            <label class="check">
-              <input id="featured" type="checkbox">
-              Destacar na página inicial
+          <!-- EDITOR DE SÉRIES -->
+          <section id="seriesEditor" hidden>
+            <hr>
+
+            <p class="eyebrow">GERENCIADOR DE EPISÓDIOS</p>
+            <h3>Temporadas</h3>
+
+            <label>
+              Selecionar temporada
+              <select id="seasonSelect"></select>
             </label>
 
-            <div class="actions">
-              <button class="primary" type="submit">
-                Salvar conteúdo
-              </button>
+            <div class="two">
+              <label>
+                Número da temporada
+                <input id="seasonNumber" type="number"
+                  min="1" value="1">
+              </label>
 
-              <button
-                class="ghost"
-                id="cancelEdit"
-                type="button"
-                hidden
-              >
-                Cancelar edição
+              <button id="newSeason" class="ghost" type="button">
+                + Nova temporada
               </button>
             </div>
 
-          </form>
-
-          <p id="formMessage" class="message" role="status"></p>
-        </section>
-
-        <section class="panel catalog-panel">
-
-          <div class="list-heading">
-            <div>
-              <p class="eyebrow">BIBLIOTECA</p>
-              <h2>Conteúdos cadastrados</h2>
+            <div class="episode-heading">
+              <h3>Episódios</h3>
+              <span id="episodeCount" class="muted">0 episódios</span>
             </div>
 
-            <input
-              id="filter"
-              class="filter"
-              placeholder="Buscar título..."
-            >
-          </div>
+            <div id="episodesList"></div>
 
-          <div class="tabs">
-            <button class="tab active" data-filter="all">Todos</button>
-            <button class="tab" data-filter="movie">Filmes</button>
-            <button class="tab" data-filter="series">Séries</button>
-          </div>
+            <button id="addEpisode" class="ghost" type="button">
+              + Adicionar episódio
+            </button>
 
-          <div id="mediaList" class="media-list">
-            <p class="muted">Carregando catálogo...</p>
-          </div>
+            <p class="muted">
+              Cada episódio pode ter seu próprio título, link,
+              imagem e descrição.
+            </p>
+          </section>
 
-        </section>
-
-      </div>
-
-      <section class="panel import-panel">
-
-        <p class="eyebrow">MIGRAÇÃO DO CATÁLOGO</p>
-
-        <h2>Importar seus arquivos JSON</h2>
-
-        <p class="muted">
-          Importe seus arquivos atuais sem precisar cadastrar
-          cada filme ou série manualmente.
-        </p>
-
-        <div class="import-controls">
-
-          <label>
-            catalogo.json
-            <input
-              id="moviesJson"
-              type="file"
-              accept=".json,application/json"
-            >
+          <label class="check">
+            <input id="featured" type="checkbox">
+            Destacar na página inicial
           </label>
 
-          <label>
-            catalogoseries.json
-            <input
-              id="seriesJson"
-              type="file"
-              accept=".json,application/json"
-            >
-          </label>
+          <div class="actions">
+            <button class="primary" type="submit">
+              Salvar conteúdo
+            </button>
 
-        </div>
+            <button class="ghost" id="cancelEdit"
+              type="button" hidden>
+              Cancelar edição
+            </button>
+          </div>
+        </form>
 
-        <button id="importBtn" class="primary" type="button">
-          Importar arquivos selecionados
-        </button>
-
-        <p id="importMessage" class="message" role="status"></p>
-
+        <p id="formMessage" class="message" role="status"></p>
       </section>
 
+      <section class="panel catalog-panel">
+        <div class="list-heading">
+          <div>
+            <p class="eyebrow">BIBLIOTECA</p>
+            <h2>Conteúdos cadastrados</h2>
+          </div>
+
+          <input id="filter" class="filter"
+            placeholder="Buscar título...">
+        </div>
+
+        <div class="tabs">
+          <button class="tab active" data-filter="all">Todos</button>
+          <button class="tab" data-filter="movie">Filmes</button>
+          <button class="tab" data-filter="series">Séries</button>
+        </div>
+
+        <div id="mediaList" class="media-list">
+          <p class="muted">Carregando catálogo...</p>
+        </div>
+      </section>
+
+    </div>
+
+    <section class="panel import-panel">
+      <p class="eyebrow">MIGRAÇÃO DO CATÁLOGO</p>
+      <h2>Importar seus arquivos JSON</h2>
+
+      <p class="muted">
+        Importe seus arquivos atuais sem cadastrar cada título
+        manualmente.
+      </p>
+
+      <div class="import-controls">
+        <label>
+          catalogo.json
+          <input id="moviesJson" type="file"
+            accept=".json,application/json">
+        </label>
+
+        <label>
+          catalogoseries.json
+          <input id="seriesJson" type="file"
+            accept=".json,application/json">
+        </label>
+      </div>
+
+      <button id="importBtn" class="primary" type="button">
+        Importar arquivos selecionados
+      </button>
+
+      <p id="importMessage" class="message" role="status"></p>
     </section>
 
-    <footer>
-      By Bertaglia · TIAFLIX Admin
-    </footer>
+  </section>
 
-  </main>
+  <footer>By Bertaglia · TIAFLIX Admin</footer>
+</main>
 </body>
 </html>
