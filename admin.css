@@ -456,3 +456,48 @@ footer {
     gap: 8px;
   }
 }
+
+#seriesEditor {
+  margin-top: 22px;
+}
+
+#seriesEditor hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+
+.episode-card {
+  background: var(--surface2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 12px 0;
+}
+
+.episode-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.episode-fields {
+  display: grid;
+  gap: 12px;
+}
+
+#addEpisode,
+#newSeason {
+  margin-top: 10px;
+}
+
+#seasonNumber {
+  width: 100%;
+}
+
+#seriesEditor[hidden],
+#movieFields[hidden] {
+  display: none !important;
+}
