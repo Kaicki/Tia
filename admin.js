@@ -1,3 +1,4 @@
+"use strict";
 
 const $ = id => document.getElementById(id);
 
@@ -10,6 +11,7 @@ let currentSeason = 1;
 function message(id, text, error = false) {
   const el = $(id);
   if (!el) return;
+
   el.textContent = text;
   el.classList.toggle("error", error);
 }
@@ -23,14 +25,30 @@ function slugify(value) {
     .replace(/^-|-$/g, "");
 }
 
+// Aceita link completo ou ID do Google Drive.
 function driveValue(value) {
   const s = String(value || "").trim();
-  const match = s.match(/[-\w]{25,}/);
-  return match ? match[0] : s;
+
+  if (!s) return "";
+
+  const patterns = [
+    /\/file\/d\/([a-zA-Z0-9_-]+)/,
+    /\/document\/d\/([a-zA-Z0-9_-]+)/,
+    /\/d\/([a-zA-Z0-9_-]+)/,
+    /[?&]id=([a-zA-Z0-9_-]+)/
+  ];
+
+  for (const pattern of patterns) {
+    const match = s.match(pattern);
+    if (match) return match[1];
+  }
+
+  return s;
 }
 
 function genres(value) {
   if (Array.isArray(value)) return value.map(String);
+
   if (!value) return [];
 
   return String(value)
@@ -41,13 +59,19 @@ function genres(value) {
 
 function normalizeSeason(season) {
   const number = Number(
-    season.temporada ?? season.numero ?? season.season ?? 1
+    season.temporada ??
+    season.numero ??
+    season.season ??
+    1
   );
 
-  const episodes = season.episodios ?? season.episodes ?? [];
+  const episodes = season.episodios ??
+    season.episodes ??
+    [];
 
   return {
     temporada: number,
+
     episodios: Array.isArray(episodes)
       ? episodes.map((ep, index) => ({
           numero: Number(ep.numero ?? ep.episode ?? index + 1),
@@ -115,6 +139,7 @@ function renderList() {
     img.className = "thumb";
     img.src = item.poster || "";
     img.alt = "";
+
     img.onerror = () => {
       img.style.visibility = "hidden";
     };
@@ -157,7 +182,9 @@ function renderList() {
 // ======================================
 
 function getSeason(number) {
-  return seasons.find(s => Number(s.temporada) === Number(number));
+  return seasons.find(
+    s => Number(s.temporada) === Number(number)
+  );
 }
 
 function renderSeasonSelect() {
@@ -169,15 +196,19 @@ function renderSeasonSelect() {
     .sort((a, b) => a.temporada - b.temporada)
     .forEach(season => {
       const option = document.createElement("option");
+
       option.value = season.temporada;
       option.textContent = `Temporada ${season.temporada}`;
+
       select.append(option);
     });
 
   if (!getSeason(currentSeason)) {
     const option = document.createElement("option");
+
     option.value = currentSeason;
     option.textContent = `Temporada ${currentSeason} (nova)`;
+
     select.append(option);
   }
 
@@ -220,6 +251,7 @@ function renderEpisodes() {
     remove.type = "button";
     remove.className = "delete";
     remove.textContent = "Excluir";
+
     remove.onclick = () => {
       season.episodios.splice(index, 1);
       renderEpisodes();
@@ -239,11 +271,8 @@ function renderEpisodes() {
       input.value = value || "";
       input.placeholder = placeholder || "";
 
-      input.addEventListener("input", () => {
-        return;
-      });
-
       label.append(input);
+
       return { label, input };
     }
 
@@ -256,8 +285,8 @@ function renderEpisodes() {
     const link = createInput(
       "Link individual do episódio",
       episode.link,
-      "Cole o link do Google Drive",
-      "url"
+      "Cole o link ou somente o ID do Google Drive",
+      "text"
     );
 
     const image = createInput(
@@ -321,11 +350,14 @@ function renderEpisodes() {
 
 function addEpisode() {
   const season = getSeason(currentSeason);
+
   if (!season) return;
 
+  const number = season.episodios.length + 1;
+
   season.episodios.push({
-    numero: season.episodios.length + 1,
-    titulo: `Episódio ${season.episodios.length + 1}`,
+    numero: number,
+    titulo: `Episódio ${number}`,
     descricao: "",
     imagem: "",
     duracao: "",
@@ -341,6 +373,17 @@ function initializeSeasons(data) {
     : [];
 
   seasons = source.map(normalizeSeason);
+
+  // Remove temporadas duplicadas, preservando a primeira.
+  const seen = new Set();
+
+  seasons = seasons.filter(season => {
+    if (seen.has(season.temporada)) return false;
+
+    seen.add(season.temporada);
+    return true;
+  });
+
   currentSeason = 1;
 
   if (!getSeason(1)) {
@@ -351,6 +394,7 @@ function initializeSeasons(data) {
   }
 
   $("seasonNumber").value = currentSeason;
+
   renderSeasonSelect();
   renderEpisodes();
 }
@@ -364,12 +408,15 @@ $("newSeason").addEventListener("click", () => {
   ) + 1;
 
   loadSeason(next);
+
   $("seasonNumber").value = next;
 });
 
 $("seasonSelect").addEventListener("change", () => {
   const number = Number($("seasonSelect").value);
+
   $("seasonNumber").value = number;
+
   loadSeason(number);
 });
 
@@ -378,7 +425,7 @@ $("seasonNumber").addEventListener("change", () => {
 });
 
 // ======================================
-// MOSTRAR CAMPOS DE FILME OU SÉRIE
+// CAMPOS DE FILME OU SÉRIE
 // ======================================
 
 function updateTypeFields() {
@@ -386,9 +433,14 @@ function updateTypeFields() {
 
   $("seriesEditor").hidden = !isSeries;
   $("movieFields").hidden = isSeries;
+
+  $("videoUrl").type = "text";
 }
 
-$("mediaType").addEventListener("change", updateTypeFields);
+$("mediaType").addEventListener(
+  "change",
+  updateTypeFields
+);
 
 // ======================================
 // FORMULÁRIO
@@ -413,6 +465,7 @@ function clearForm() {
 function editItem(item) {
   $("mediaId").value = item.id;
   $("mediaType").value = item.type;
+
   $("title").value = item.title || "";
   $("description").value = item.description || "";
   $("year").value = item.year || "";
@@ -435,7 +488,10 @@ function editItem(item) {
   $("formHeading").textContent = "Editar conteúdo";
   $("cancelEdit").hidden = false;
 
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
 }
 
 // ======================================
@@ -443,7 +499,9 @@ function editItem(item) {
 // ======================================
 
 async function deleteItem(item) {
-  if (!confirm(`Excluir "${item.title}" do catálogo?`)) return;
+  if (!confirm(`Excluir "${item.title}" do catálogo?`)) {
+    return;
+  }
 
   const { error } = await tiaflixSupabase
     .from("media_catalog")
@@ -456,7 +514,59 @@ async function deleteItem(item) {
   }
 
   message("formMessage", "Conteúdo excluído.");
+
   await loadCatalog();
+}
+
+// ======================================
+// MONTAR DADOS
+// ======================================
+
+function buildOriginal(type, title, category) {
+  const common = {
+    ...(editingData || {}),
+
+    id: editingData?.id || slugify(title),
+    titulo: title,
+    ano: $("year").value.trim(),
+    genero: category,
+    duracao: $("duration").value.trim(),
+    descricao: $("description").value.trim(),
+    capa: $("poster").value.trim(),
+    banner: $("backdrop").value.trim(),
+    destaque: $("featured").checked
+  };
+
+  if (type === "series") {
+    const savedSeasons = seasons
+      .slice()
+      .sort((a, b) => a.temporada - b.temporada)
+      .map(s => ({
+        temporada: Number(s.temporada),
+
+        episodios: s.episodios.map((ep, index) => ({
+          numero: index + 1,
+          titulo: String(ep.titulo || "").trim(),
+          descricao: ep.descricao || "",
+          imagem: ep.imagem || "",
+          duracao: ep.duracao || "",
+          link: driveValue(ep.link)
+        }))
+      }))
+      .filter(s => s.episodios.length > 0);
+
+    return {
+      ...common,
+
+      link: savedSeasons[0]?.episodios[0]?.link || "",
+      temporadas: savedSeasons
+    };
+  }
+
+  return {
+    ...common,
+    link: driveValue($("videoUrl").value)
+  };
 }
 
 // ======================================
@@ -466,7 +576,7 @@ async function deleteItem(item) {
 $("mediaForm").addEventListener("submit", async e => {
   e.preventDefault();
 
-  const id = $("mediaId").value;
+  const id = $("mediaId").value.trim();
   const title = $("title").value.trim();
   const type = $("mediaType").value;
   const category = genres($("category").value);
@@ -476,109 +586,115 @@ $("mediaForm").addEventListener("submit", async e => {
     return;
   }
 
-  let original;
+  if (!["movie", "series"].includes(type)) {
+    message("formMessage", "Tipo de conteúdo inválido.", true);
+    return;
+  }
+
+  if (type === "movie" && !String($("videoUrl").value).trim()) {
+    message("formMessage", "Informe o link ou ID do filme.", true);
+    return;
+  }
 
   if (type === "series") {
-    const seasonNumber = Math.max(
-      1,
-      Number($("seasonNumber").value) || 1
+    const hasEpisodes = seasons.some(
+      s => s.episodios.length > 0
     );
 
-    const season = getSeason(seasonNumber);
-
-    const episodes = season ? season.episodios : [];
-
-    for (let i = 0; i < episodes.length; i++) {
-      const ep = episodes[i];
-
-      if (!ep.titulo.trim() || !ep.link.trim()) {
-        message(
-          "formMessage",
-          `Preencha o título e o link do episódio ${i + 1}.`,
-          true
-        );
-        return;
-      }
-
-      ep.numero = i + 1;
-      ep.link = driveValue(ep.link);
+    if (!hasEpisodes) {
+      message("formMessage", "Adicione pelo menos um episódio.", true);
+      return;
     }
 
-    const savedSeasons = seasons
-      .filter(s => s.episodios.length > 0)
-      .map(s => ({
-        temporada: Number(s.temporada),
-        episodios: s.episodios.map((ep, index) => ({
-          numero: index + 1,
-          titulo: ep.titulo.trim(),
-          descricao: ep.descricao || "",
-          imagem: ep.imagem || "",
-          duracao: ep.duracao || "",
-          link: driveValue(ep.link)
-        }))
-      }));
+    for (const season of seasons) {
+      for (let i = 0; i < season.episodios.length; i++) {
+        const ep = season.episodios[i];
 
-    original = {
-      ...(editingData || {}),
-      id: editingData?.id || slugify(title),
-      titulo: title,
-      ano: $("year").value.trim(),
-      genero: category,
-      duracao: $("duration").value.trim(),
-      descricao: $("description").value.trim(),
-      capa: $("poster").value.trim(),
-      banner: $("backdrop").value.trim(),
-      link: savedSeasons[0]?.episodios[0]?.link || "",
-      destaque: $("featured").checked,
-      temporadas: savedSeasons
-    };
+        if (!String(ep.titulo || "").trim()) {
+          message(
+            "formMessage",
+            `Informe o título do episódio ${i + 1} da temporada ${season.temporada}.`,
+            true
+          );
+          return;
+        }
 
-  } else {
-    original = {
-      ...(editingData || {}),
-      id: editingData?.id || slugify(title),
-      titulo: title,
-      ano: $("year").value.trim(),
-      genero: category,
-      duracao: $("duration").value.trim(),
-      descricao: $("description").value.trim(),
-      capa: $("poster").value.trim(),
-      banner: $("backdrop").value.trim(),
-      link: driveValue($("videoUrl").value.trim()),
-      destaque: $("featured").checked
-    };
+        if (!String(ep.link || "").trim()) {
+          message(
+            "formMessage",
+            `Informe o link ou ID do episódio ${i + 1} da temporada ${season.temporada}.`,
+            true
+          );
+          return;
+        }
+      }
+    }
   }
+
+  const original = buildOriginal(type, title, category);
 
   const payload = {
     type,
     title,
+
     description: original.descricao,
     year: original.ano,
     category: category.join(", "),
+
     poster: original.capa,
     backdrop: original.banner,
+
     video_url: original.link,
     duration: original.duracao,
+
     featured: original.destaque,
+
     external_key: slugify(title),
+
     data: original
   };
 
-  $("mediaForm").querySelector('[type="submit"]').disabled = true;
+  const submitButton = $("mediaForm").querySelector(
+    '[type="submit"]'
+  );
+
+  submitButton.disabled = true;
+
+  message(
+    "formMessage",
+    id ? "Salvando alterações..." : "Cadastrando conteúdo..."
+  );
 
   try {
-    const result = id
-      ? await tiaflixSupabase
-          .from("media_catalog")
-          .update(payload)
-          .eq("id", id)
-      : await tiaflixSupabase
-          .from("media_catalog")
-          .upsert(payload, {
-            onConflict: "type,external_key"
-          });
+    let result;
 
-    if (result.error) throw result.error;
+    if (id) {
+      result = await tiaflixSupabase
+        .from("media_catalog")
+        .update(payload)
+        .eq("id", id)
+        .select()
+        .maybeSingle();
+
+      if (result.error) throw result.error;
+
+      if (!result.data) {
+        throw new Error(
+          "Nenhum registro foi encontrado para atualizar. Confira o ID do conteúdo e as permissões do Supabase."
+        );
+      }
+
+    } else {
+      result = await tiaflixSupabase
+        .from("media_catalog")
+        .upsert(payload, {
+          onConflict: "type,external_key"
+        })
+        .select()
+        .single();
+
+      if (result.error) throw result.error;
+    }
 
     message(
       "formMessage",
@@ -587,18 +703,26 @@ $("mediaForm").addEventListener("submit", async e => {
         : "Conteúdo cadastrado com sucesso!"
     );
 
-    clearForm();
     await loadCatalog();
 
+    clearForm();
+
   } catch (error) {
-    message("formMessage", error.message || String(error), true);
+    console.error("Erro ao salvar conteúdo:", error);
+
+    message(
+      "formMessage",
+      error.message || String(error),
+      true
+    );
 
   } finally {
-    $("mediaForm").querySelector('[type="submit"]').disabled = false;
+    submitButton.disabled = false;
   }
 });
 
 $("cancelEdit").addEventListener("click", clearForm);
+
 $("filter").addEventListener("input", renderList);
 
 // ======================================
@@ -612,6 +736,7 @@ document.querySelectorAll(".tab").forEach(btn => {
     );
 
     btn.classList.add("active");
+
     currentFilter = btn.dataset.filter;
 
     renderList();
@@ -627,14 +752,24 @@ function extractRecords(json) {
 
   if (json && typeof json === "object") {
     for (const key of [
-      "filmes", "series", "movies", "items",
-      "catalogo", "catalog", "data", "results"
+      "filmes",
+      "series",
+      "movies",
+      "items",
+      "catalogo",
+      "catalog",
+      "data",
+      "results"
     ]) {
-      if (Array.isArray(json[key])) return json[key];
+      if (Array.isArray(json[key])) {
+        return json[key];
+      }
     }
   }
 
-  throw new Error("Não encontrei uma lista de conteúdos no JSON.");
+  throw new Error(
+    "Não encontrei uma lista de conteúdos no JSON."
+  );
 }
 
 function normalizeRecord(record, type, index) {
@@ -681,28 +816,44 @@ function normalizeRecord(record, type, index) {
   return {
     type,
     title,
+
     description: String(
       record.descricao ??
       record.description ??
       record.sinopse ??
       ""
     ),
-    year: String(record.ano ?? record.year ?? ""),
+
+    year: String(
+      record.ano ?? record.year ?? ""
+    ),
+
     category: category.join(", "),
+
     poster,
     backdrop,
+
     video_url: video,
-    duration: String(record.duracao ?? record.duration ?? ""),
-    featured: Boolean(record.destaque ?? record.featured ?? false),
+
+    duration: String(
+      record.duracao ?? record.duration ?? ""
+    ),
+
+    featured: Boolean(
+      record.destaque ?? record.featured ?? false
+    ),
+
     external_key:
       slugify(record.id ?? record.slug ?? title) ||
       `${type}-${index}`,
+
     data: record
   };
 }
 
 async function importFile(file, type) {
   const json = JSON.parse(await file.text());
+
   const records = extractRecords(json);
 
   const rows = records.map((record, index) =>
@@ -729,20 +880,35 @@ $("importBtn").addEventListener("click", async () => {
   const series = $("seriesJson").files[0];
 
   if (!movies && !series) {
-    message("importMessage", "Selecione pelo menos um JSON.", true);
+    message(
+      "importMessage",
+      "Selecione pelo menos um JSON.",
+      true
+    );
+
     return;
   }
 
   $("importBtn").disabled = true;
+
   message("importMessage", "Importando arquivos...");
 
   try {
     let count = 0;
 
-    if (movies) count += await importFile(movies, "movie");
-    if (series) count += await importFile(series, "series");
+    if (movies) {
+      count += await importFile(movies, "movie");
+    }
 
-    message("importMessage", `${count} conteúdos importados.`);
+    if (series) {
+      count += await importFile(series, "series");
+    }
+
+    message(
+      "importMessage",
+      `${count} conteúdos importados.`
+    );
+
     await loadCatalog();
 
   } catch (error) {
@@ -768,13 +934,18 @@ $("importBtn").addEventListener("click", async () => {
       "Erro ao conectar ao Supabase. Confira supabase.js.",
       true
     );
+
     return;
   }
 
   $("dashboardView").hidden = false;
 
+  $("videoUrl").type = "text";
+
   initializeSeasons(null);
+
   updateTypeFields();
 
   await loadCatalog();
+
 })();
