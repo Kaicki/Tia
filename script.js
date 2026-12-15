@@ -327,45 +327,87 @@ function norm(o, tipo, i) {
 
 /* ---------- CARREGAMENTO ---------- */
 
+
 function carregar() {
+  function jsonFallback(arquivo) {
+    return fetch(arquivo)
+      .then(function (r) {
+        if (!r.ok) {
+          throw new Error("Erro ao carregar " + arquivo);
+        }
+        return r.json();
+      })
+      .catch(function (e) {
+        console.error("Catálogo:", e);
+        return [];
+      });
+  }
+
   return Promise.all([
-    fetch("catalogo.json")
-      .then(function (r) {
-        if (!r.ok) {
-          throw new Error("Erro ao carregar filmes");
-        }
+    jsonFallback("catalogo.json"),
+    jsonFallback("catalogoseries.json"),
 
-        return r.json();
-      })
-      .catch(function (e) {
-        console.error("Catálogo de filmes:", e);
-        return [];
-      }),
+    window.tiaflixSupabase
+      ? window.tiaflixSupabase
+          .from("media_catalog")
+          .select("type,data,created_at")
+          .order("created_at", { ascending: true })
+          .then(function (r) {
+            if (r.error) throw r.error;
+            return r.data || [];
+          })
+          .catch(function (e) {
+            console.warn(
+              "Supabase indisponível; usando JSON:",
+              e
+            );
+            return null;
+          })
+      : Promise.resolve(null)
 
-    fetch("catalogoseries.json")
-      .then(function (r) {
-        if (!r.ok) {
-          throw new Error("Erro ao carregar séries");
-        }
-
-        return r.json();
-      })
-      .catch(function (e) {
-        console.error("Catálogo de séries:", e);
-        return [];
-      })
   ]).then(function (r) {
-    state.filmes = lista(r[0]).map(function (o, i) {
+    var filmesJSON = lista(r[0]);
+    var seriesJSON = lista(r[1]);
+    var rows = r[2];
+
+    if (rows) {
+      var filmesDB = rows
+        .filter(function (x) {
+          return x.type === "movie" && x.data;
+        })
+        .map(function (x) {
+          return x.data;
+        });
+
+      var seriesDB = rows
+        .filter(function (x) {
+          return x.type === "series" && x.data;
+        })
+        .map(function (x) {
+          return x.data;
+        });
+
+      if (filmesDB.length) {
+        filmesJSON = filmesDB;
+      }
+
+      if (seriesDB.length) {
+        seriesJSON = seriesDB;
+      }
+    }
+
+    state.filmes = filmesJSON.map(function (o, i) {
       return norm(o, "filme", i);
     });
 
-    state.series = lista(r[1]).map(function (o, i) {
+    state.series = seriesJSON.map(function (o, i) {
       return norm(o, "serie", i);
     });
 
     state.todos = state.filmes.concat(state.series);
   });
 }
+
 
 /* ---------- MINHA LISTA ---------- */
 
