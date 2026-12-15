@@ -1,10 +1,5 @@
-// TIAFLIX — configuração do Supabase
-// Preencha com os dados do seu projeto em Supabase > Project Settings > API.
-// Use somente a chave publishable/anon no navegador. NUNCA coloque service_role aqui.
-window.TIAFLIX_SUPABASE_URL = "https://SEU-PROJETO.supabase.co";
-window.TIAFLIX_SUPABASE_KEY = "SUA_CHAVE_PUBLISHABLE_OU_ANON";
+window.TIAFLIX_SUPABASE_URL =
+  "https://iluxplveetejveswadkk.supabase.co";
 
-window.tiaflixSupabase = window.supabase.createClient(
-  window.TIAFLIX_SUPABASE_URL,
-  window.TIAFLIX_SUPABASE_KEY
-);
+window.TIAFLIX_SUPABASE_KEY =
+  "sb_publishable_k2BEU1jldefM3jzHaXeZxw_x5iOquB4";
