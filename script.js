@@ -98,7 +98,10 @@ state.filmes=filmesJSON.map(function(obj,i){return norm(obj,"filme",i)});
 state.series=seriesJSON.map(function(obj,i){return norm(obj,"serie",i)});
 state.todos=state.filmes.concat(state.series);
 state.carregado=true;
-console.log("TIAFLIX carregado:",state.filmes.length,"filmes e",state.series.length,"séries.")
+console.log("TIAFLIX carregado:",state.filmes.length,"filmes e",state.series.length,"séries.");
+if(window.TIAFLIX_RANKING&&typeof window.TIAFLIX_RANKING.carregar==="function"){
+return window.TIAFLIX_RANKING.carregar()
+}
 })
 }
 
@@ -164,10 +167,18 @@ pintaHero(sorteiaHero())
 },8000)
 }
 
+function visualizacoes(titulo){
+if(window.TIAFLIX_RANKING&&typeof window.TIAFLIX_RANKING.contagem==="function"){
+return Number(window.TIAFLIX_RANKING.contagem(titulo.tipo,titulo.titulo))||0
+}
+return 0
+}
 function rankingPopularidade(){
 return state.todos.slice().sort(function(a,b){
-var diferenca=(Number(b.popularidade)||0)-(Number(a.popularidade)||0);
-return diferenca||Number(b.ano||0)-Number(a.ano||0)||a.titulo.localeCompare(b.titulo,"pt-BR")
+var diferenca=visualizacoes(b)-visualizacoes(a);
+if(diferenca)return diferenca;
+var popularidade=(Number(b.popularidade)||0)-(Number(a.popularidade)||0);
+return popularidade||Number(b.ano||0)-Number(a.ano||0)||a.titulo.localeCompare(b.titulo,"pt-BR")
 })
 }
 function render(){
@@ -346,11 +357,17 @@ if(!id){alert("Este título ainda não tem um vídeo cadastrado.");return}
 var player=$("player"),wrap=$("videoWrap"),nome=$("playerTitulo");if(!player||!wrap)return;
 if(nome)nome.textContent=titulo.titulo+(episodio?" — "+episodio.titulo:"");
 wrap.innerHTML='<iframe src="https://drive.google.com/file/d/'+encodeURIComponent(id)+'/preview" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Player TIAFLIX"></iframe>';
-fecharBusca();fechaDetalhe();player.hidden=false;document.body.style.overflow="hidden";clearInterval(heroTimer)
+fecharBusca();fechaDetalhe();player.hidden=false;document.body.style.overflow="hidden";clearInterval(heroTimer);
+if(window.TIAFLIX_RANKING&&typeof window.TIAFLIX_RANKING.registrar==="function"){
+window.TIAFLIX_RANKING.registrar(titulo.tipo,titulo.titulo).then(function(){
+if(state.view==="inicio"&&player.hidden)render()
+})
+}
 }
 function fecharPlayer(){
 var player=$("player"),wrap=$("videoWrap");if(player)player.hidden=true;if(wrap)wrap.innerHTML="";
-document.body.style.overflow="";if(state.view==="inicio")destaque()
+document.body.style.overflow="";
+if(state.view==="inicio")render()
 }
 evento("voltar","click",fecharPlayer);
 evento("telaCheia","click",function(){var wrap=$("videoWrap"),iframe=wrap&&wrap.firstElementChild;if(iframe&&iframe.requestFullscreen)iframe.requestFullscreen().catch(function(){})});
