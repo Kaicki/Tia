@@ -192,3 +192,38 @@ main{margin-left:0;padding-top:0;padding-bottom:40px}
 @media(prefers-reduced-motion:reduce){
 *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* AJUSTE FINO DO MENU RESPONSIVO */
+@media(min-width:900px){
+#nav{left:3%;right:auto;width:min(900px,calc(100% - 250px));height:58px;padding:0 14px;gap:5px}
+#nav .logo{font-size:21px;letter-spacing:1.2px;margin-right:10px}
+#nav button{height:40px;padding:0 clamp(8px,1vw,13px);gap:7px;font-size:12px}
+#nav button span{font-size:12px}
+#nav button svg{width:17px;height:17px}
+#topo{right:3%;width:205px;top:22px}
+#topo .acoes{gap:8px}
+#btnBusca{width:42px;height:40px}
+#btnEntrar,#btnSair{padding:8px 13px;font-size:12px}
+}
+@media(min-width:900px) and (max-width:1100px){
+#nav{width:calc(100% - 220px);left:2%;padding:0 10px;gap:2px}
+#nav .logo{font-size:19px;margin-right:5px}
+#nav button{padding:0 7px;gap:5px}
+#nav button span{font-size:11px}
+#topo{right:2%;width:190px}
+}
+@media(max-width:899px){
+#topo{padding-left:16px;padding-right:16px;gap:12px}
+.logo-m{font-size:20px;letter-spacing:1px}
+.acoes{gap:8px}
+.acoes svg{width:21px;height:21px}
+#btnBusca{width:40px;height:40px}
+#btnEntrar,#btnSair{padding:8px 13px;font-size:12px}
+}
+@media(max-width:380px){
+#topo{padding-left:12px;padding-right:12px}
+.logo-m{font-size:18px}
+.acoes{gap:6px}
+#btnBusca{width:36px;height:36px}
+#btnEntrar,#btnSair{padding:7px 10px;font-size:11px}
+}
