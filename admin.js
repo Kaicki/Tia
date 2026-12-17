@@ -1,3 +1,4 @@
+
 "use strict";
 
 const $ = id => document.getElementById(id);
@@ -12,7 +13,6 @@ let top10Items = [];
 function message(id, text, error = false) {
   const el = $(id);
   if (!el) return;
-
   el.textContent = text;
   el.classList.toggle("error", error);
 }
@@ -28,7 +28,6 @@ function slugify(value) {
 
 function driveValue(value) {
   const s = String(value || "").trim();
-
   if (!s) return "";
 
   const patterns = [
@@ -111,7 +110,6 @@ async function loadCatalog() {
   $("totalCount").textContent = cache.length;
 
   renderList();
-  renderTop10Options();
 }
 
 function renderList() {
@@ -169,11 +167,260 @@ function renderList() {
     del.textContent = "Excluir";
     del.onclick = () => deleteItem(item);
 
-    actions.append(edit, del);
+    const topButton = document.createElement("button");
+    topButton.type = "button";
+    topButton.className = "ghost";
+    topButton.textContent = isInTop10(item.id)
+      ? "★ Top 10"
+      : "＋ Add ao Top 10";
+    topButton.style.cssText =
+      "border:1px solid #e50914;color:#e50914;";
+
+    topButton.onclick = () => openTop10Position(item);
+
+    actions.append(edit, del, topButton);
     row.append(img, info, actions);
 
     $("mediaList").append(row);
   });
+}
+
+// ======================================
+// TOP 10 — POSIÇÃO INDIVIDUAL
+// ======================================
+
+function isInTop10(mediaId) {
+  return top10Items.some(
+    item => String(item.media_id) === String(mediaId)
+  );
+}
+
+function getTop10Position(mediaId) {
+  const item = top10Items.find(
+    x => String(x.media_id) === String(mediaId)
+  );
+
+  return item ? Number(item.position) : null;
+}
+
+async function loadTop10() {
+  const { data, error } = await tiaflixSupabase
+    .from("media_top10")
+    .select("position,media_id")
+    .order("position", { ascending: true });
+
+  if (error) {
+    console.error("Erro ao carregar Top 10:", error);
+    top10Items = [];
+    return;
+  }
+
+  top10Items = data || [];
+  renderList();
+}
+
+function closeTop10Modal() {
+  const modal = $("top10PositionModal");
+  if (modal) modal.remove();
+}
+
+function openTop10Position(item) {
+  closeTop10Modal();
+
+  const currentPosition = getTop10Position(item.id);
+
+  const modal = document.createElement("div");
+  modal.id = "top10PositionModal";
+
+  modal.style.cssText = `
+    position:fixed;
+    inset:0;
+    z-index:99999;
+    background:rgba(0,0,0,.85);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:18px;
+  `;
+
+  const box = document.createElement("div");
+  box.style.cssText = `
+    width:100%;
+    max-width:380px;
+    background:#151515;
+    border:1px solid #333;
+    border-radius:14px;
+    padding:22px;
+    color:white;
+    box-shadow:0 15px 50px rgba(0,0,0,.5);
+  `;
+
+  const heading = document.createElement("h2");
+  heading.textContent = "Adicionar ao Top 10";
+  heading.style.cssText =
+    "margin:0 0 8px;color:#e50914;font-size:21px;";
+
+  const description = document.createElement("p");
+  description.textContent =
+    `Escolha a posição para "${item.title}".`;
+  description.style.cssText =
+    "color:#aaa;font-size:14px;margin:0 0 18px;";
+
+  const label = document.createElement("label");
+  label.textContent = "Posição no ranking";
+  label.style.cssText =
+    "display:block;margin-bottom:8px;font-size:13px;";
+
+  const select = document.createElement("select");
+  select.id = "top10PositionSelect";
+  select.style.cssText = `
+    width:100%;
+    padding:14px;
+    background:#242424;
+    color:white;
+    border:1px solid #444;
+    border-radius:8px;
+    font-size:16px;
+    margin-bottom:18px;
+  `;
+
+  for (let position = 1; position <= 10; position++) {
+    const existing = top10Items.find(
+      x => Number(x.position) === position
+    );
+
+    const existingMedia = existing
+      ? cache.find(x => String(x.id) === String(existing.media_id))
+      : null;
+
+    const option = document.createElement("option");
+    option.value = position;
+
+    option.textContent = existingMedia
+      ? `${position}º lugar — ${existingMedia.title}`
+      : `${position}º lugar — Vazio`;
+
+    if (currentPosition === position) {
+      option.selected = true;
+    }
+
+    select.append(option);
+  }
+
+  const warning = document.createElement("p");
+  warning.textContent =
+    "Se a posição estiver ocupada, o conteúdo anterior será substituído.";
+  warning.style.cssText =
+    "color:#aaa;font-size:12px;line-height:1.5;margin:0 0 18px;";
+
+  const buttons = document.createElement("div");
+  buttons.style.cssText =
+    "display:flex;gap:10px;";
+
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.textContent = "Cancelar";
+  cancel.className = "ghost";
+  cancel.style.cssText = "flex:1;padding:13px;";
+  cancel.onclick = closeTop10Modal;
+
+  const confirmButton = document.createElement("button");
+  confirmButton.type = "button";
+  confirmButton.textContent = "Confirmar posição";
+  confirmButton.style.cssText = `
+    flex:1;
+    padding:13px;
+    background:#e50914;
+    color:white;
+    border:0;
+    border-radius:7px;
+    font-weight:bold;
+  `;
+
+  confirmButton.onclick = () =>
+    saveTop10Position(item, Number(select.value), confirmButton);
+
+  buttons.append(cancel, confirmButton);
+
+  box.append(heading, description, label, select, warning, buttons);
+  modal.append(box);
+
+  modal.addEventListener("click", e => {
+    if (e.target === modal) closeTop10Modal();
+  });
+
+  document.body.append(modal);
+}
+
+async function saveTop10Position(item, position, button) {
+  if (!Number.isInteger(position) || position < 1 || position > 10) {
+    alert("Escolha uma posição válida.");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "SALVANDO...";
+
+  try {
+    const existingAtPosition = top10Items.find(
+      x => Number(x.position) === position
+    );
+
+    const existingForMedia = top10Items.find(
+      x => String(x.media_id) === String(item.id)
+    );
+
+    // Se o conteúdo já estiver em outra posição, remove
+    // sua posição anterior para evitar duplicidade.
+    if (
+      existingForMedia &&
+      Number(existingForMedia.position) !== position
+    ) {
+      const { error: moveError } = await tiaflixSupabase
+        .from("media_top10")
+        .delete()
+        .eq("media_id", item.id);
+
+      if (moveError) throw moveError;
+    }
+
+    // Substitui somente o conteúdo da posição escolhida.
+    const { error: saveError } = await tiaflixSupabase
+      .from("media_top10")
+      .upsert(
+        {
+          position,
+          media_id: item.id,
+          updated_at: new Date().toISOString()
+        },
+        {
+          onConflict: "position"
+        }
+      );
+
+    if (saveError) throw saveError;
+
+    await loadTop10();
+    closeTop10Modal();
+
+    const resultMessage = existingAtPosition &&
+      String(existingAtPosition.media_id) !== String(item.id)
+      ? `${item.title} substituiu o conteúdo anterior na posição ${position}.`
+      : `${item.title} foi adicionado ao Top 10 na posição ${position}.`;
+
+    alert(resultMessage);
+
+  } catch (error) {
+    console.error("Erro ao atualizar Top 10:", error);
+
+    alert(
+      "Não foi possível salvar o Top 10: " +
+      (error.message || String(error))
+    );
+
+    button.disabled = false;
+    button.textContent = "Confirmar posição";
+  }
 }
 
 // ======================================
@@ -500,6 +747,7 @@ async function deleteItem(item) {
   message("formMessage", "Conteúdo excluído.");
 
   await loadCatalog();
+  await loadTop10();
 }
 
 // ======================================
@@ -861,6 +1109,7 @@ $("importBtn").addEventListener("click", async () => {
     );
 
     await loadCatalog();
+    await loadTop10();
 
   } catch (error) {
     message(
@@ -872,202 +1121,6 @@ $("importBtn").addEventListener("click", async () => {
     $("importBtn").disabled = false;
   }
 });
-
-// ======================================
-// TOP 10 MANUAL
-// ======================================
-
-function createTop10Panel() {
-  if ($("top10Panel")) return;
-
-  const panel = document.createElement("section");
-  panel.id = "top10Panel";
-
-  panel.style.cssText = `
-    background:#111;
-    border:1px solid #292929;
-    border-radius:12px;
-    padding:18px;
-    margin:20px 0;
-    color:white;
-  `;
-
-  panel.innerHTML = `
-    <h2 style="margin:0 0 6px;color:#e50914">
-      TOP 10 TIAFLIX
-    </h2>
-
-    <p style="color:#aaa;font-size:13px">
-      Escolha os filmes e séries e organize as posições.
-    </p>
-
-    <div id="top10Slots"></div>
-
-    <button id="saveTop10" type="button"
-      style="background:#e50914;color:white;border:0;
-      padding:13px 20px;border-radius:7px;width:100%;
-      margin-top:15px;font-weight:bold">
-      SALVAR TOP 10
-    </button>
-
-    <p id="top10Message" style="font-size:13px"></p>
-  `;
-
-  $("dashboardView").prepend(panel);
-
-  $("saveTop10").addEventListener("click", saveTop10);
-}
-
-function renderTop10Options() {
-  const container = $("top10Slots");
-  if (!container) return;
-
-  container.innerHTML = "";
-
-  const sorted = cache.slice().sort((a, b) =>
-    String(a.title).localeCompare(String(b.title), "pt-BR")
-  );
-
-  for (let position = 1; position <= 10; position++) {
-    const row = document.createElement("div");
-
-    row.style.cssText = `
-      display:flex;
-      align-items:center;
-      gap:12px;
-      margin:12px 0;
-    `;
-
-    const number = document.createElement("strong");
-    number.textContent = String(position).padStart(2, "0");
-
-    number.style.cssText = `
-      color:#e50914;
-      font-size:24px;
-      min-width:35px;
-    `;
-
-    const select = document.createElement("select");
-    select.id = "top10_" + position;
-
-    select.style.cssText = `
-      flex:1;
-      min-width:0;
-      padding:12px;
-      background:#222;
-      color:white;
-      border:1px solid #444;
-      border-radius:7px;
-    `;
-
-    const empty = document.createElement("option");
-    empty.value = "";
-    empty.textContent = "Selecionar filme ou série";
-    select.append(empty);
-
-    sorted.forEach(item => {
-      const option = document.createElement("option");
-      option.value = item.id;
-      option.textContent =
-        (item.type === "movie" ? "Filme: " : "Série: ") +
-        item.title;
-
-      select.append(option);
-    });
-
-    const selected = top10Items.find(
-      item => Number(item.position) === position
-    );
-
-    if (selected) {
-      select.value = selected.media_id;
-    }
-
-    row.append(number, select);
-    container.append(row);
-  }
-}
-
-async function loadTop10() {
-  const { data, error } = await tiaflixSupabase
-    .from("media_top10")
-    .select("position,media_id")
-    .order("position", { ascending: true });
-
-  if (error) {
-    message("top10Message", error.message, true);
-    return;
-  }
-
-  top10Items = data || [];
-  renderTop10Options();
-}
-
-async function saveTop10() {
-  const button = $("saveTop10");
-  const selected = [];
-  const used = new Set();
-
-  for (let position = 1; position <= 10; position++) {
-    const select = $("top10_" + position);
-    const id = select ? select.value : "";
-
-    if (!id) continue;
-
-    if (used.has(id)) {
-      message(
-        "top10Message",
-        "Você selecionou o mesmo conteúdo mais de uma vez.",
-        true
-      );
-      return;
-    }
-
-    used.add(id);
-
-    selected.push({
-      position,
-      media_id: id
-    });
-  }
-
-  button.disabled = true;
-  button.textContent = "SALVANDO...";
-
-  try {
-    const { error: deleteError } = await tiaflixSupabase
-      .from("media_top10")
-      .delete()
-      .gte("position", 1);
-
-    if (deleteError) throw deleteError;
-
-    if (selected.length) {
-      const { error: insertError } = await tiaflixSupabase
-        .from("media_top10")
-        .insert(selected);
-
-      if (insertError) throw insertError;
-    }
-
-    top10Items = selected;
-
-    message(
-      "top10Message",
-      "Top 10 atualizado com sucesso!"
-    );
-
-  } catch (error) {
-    message(
-      "top10Message",
-      "Erro ao salvar: " + error.message,
-      true
-    );
-  } finally {
-    button.disabled = false;
-    button.textContent = "SALVAR TOP 10";
-  }
-}
 
 // ======================================
 // INICIALIZAÇÃO
@@ -1086,7 +1139,6 @@ async function saveTop10() {
   $("dashboardView").hidden = false;
   $("videoUrl").type = "text";
 
-  createTop10Panel();
   initializeSeasons(null);
   updateTypeFields();
 
