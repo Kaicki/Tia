@@ -7,6 +7,7 @@ let cache = [];
 let editingData = null;
 let seasons = [];
 let currentSeason = 1;
+let top10Items = [];
 
 function message(id, text, error = false) {
   const el = $(id);
@@ -25,7 +26,6 @@ function slugify(value) {
     .replace(/^-|-$/g, "");
 }
 
-// Aceita link completo ou ID do Google Drive.
 function driveValue(value) {
   const s = String(value || "").trim();
 
@@ -48,7 +48,6 @@ function driveValue(value) {
 
 function genres(value) {
   if (Array.isArray(value)) return value.map(String);
-
   if (!value) return [];
 
   return String(value)
@@ -71,7 +70,6 @@ function normalizeSeason(season) {
 
   return {
     temporada: number,
-
     episodios: Array.isArray(episodes)
       ? episodes.map((ep, index) => ({
           numero: Number(ep.numero ?? ep.episode ?? index + 1),
@@ -113,6 +111,7 @@ async function loadCatalog() {
   $("totalCount").textContent = cache.length;
 
   renderList();
+  renderTop10Options();
 }
 
 function renderList() {
@@ -196,19 +195,15 @@ function renderSeasonSelect() {
     .sort((a, b) => a.temporada - b.temporada)
     .forEach(season => {
       const option = document.createElement("option");
-
       option.value = season.temporada;
       option.textContent = `Temporada ${season.temporada}`;
-
       select.append(option);
     });
 
   if (!getSeason(currentSeason)) {
     const option = document.createElement("option");
-
     option.value = currentSeason;
     option.textContent = `Temporada ${currentSeason} (nova)`;
-
     select.append(option);
   }
 
@@ -285,8 +280,7 @@ function renderEpisodes() {
     const link = createInput(
       "Link individual do episódio",
       episode.link,
-      "Cole o link ou somente o ID do Google Drive",
-      "text"
+      "Cole o link ou somente o ID do Google Drive"
     );
 
     const image = createInput(
@@ -350,7 +344,6 @@ function renderEpisodes() {
 
 function addEpisode() {
   const season = getSeason(currentSeason);
-
   if (!season) return;
 
   const number = season.episodios.length + 1;
@@ -374,12 +367,10 @@ function initializeSeasons(data) {
 
   seasons = source.map(normalizeSeason);
 
-  // Remove temporadas duplicadas, preservando a primeira.
   const seen = new Set();
 
   seasons = seasons.filter(season => {
     if (seen.has(season.temporada)) return false;
-
     seen.add(season.temporada);
     return true;
   });
@@ -408,15 +399,12 @@ $("newSeason").addEventListener("click", () => {
   ) + 1;
 
   loadSeason(next);
-
   $("seasonNumber").value = next;
 });
 
 $("seasonSelect").addEventListener("change", () => {
   const number = Number($("seasonSelect").value);
-
   $("seasonNumber").value = number;
-
   loadSeason(number);
 });
 
@@ -433,14 +421,10 @@ function updateTypeFields() {
 
   $("seriesEditor").hidden = !isSeries;
   $("movieFields").hidden = isSeries;
-
   $("videoUrl").type = "text";
 }
 
-$("mediaType").addEventListener(
-  "change",
-  updateTypeFields
-);
+$("mediaType").addEventListener("change", updateTypeFields);
 
 // ======================================
 // FORMULÁRIO
@@ -525,7 +509,6 @@ async function deleteItem(item) {
 function buildOriginal(type, title, category) {
   const common = {
     ...(editingData || {}),
-
     id: editingData?.id || slugify(title),
     titulo: title,
     ano: $("year").value.trim(),
@@ -543,7 +526,6 @@ function buildOriginal(type, title, category) {
       .sort((a, b) => a.temporada - b.temporada)
       .map(s => ({
         temporada: Number(s.temporada),
-
         episodios: s.episodios.map((ep, index) => ({
           numero: index + 1,
           titulo: String(ep.titulo || "").trim(),
@@ -557,7 +539,6 @@ function buildOriginal(type, title, category) {
 
     return {
       ...common,
-
       link: savedSeasons[0]?.episodios[0]?.link || "",
       temporadas: savedSeasons
     };
@@ -636,27 +617,19 @@ $("mediaForm").addEventListener("submit", async e => {
   const payload = {
     type,
     title,
-
     description: original.descricao,
     year: original.ano,
     category: category.join(", "),
-
     poster: original.capa,
     backdrop: original.banner,
-
     video_url: original.link,
     duration: original.duracao,
-
     featured: original.destaque,
-
     external_key: slugify(title),
-
     data: original
   };
 
-  const submitButton = $("mediaForm").querySelector(
-    '[type="submit"]'
-  );
+  const submitButton = $("mediaForm").querySelector('[type="submit"]');
 
   submitButton.disabled = true;
 
@@ -683,7 +656,6 @@ $("mediaForm").addEventListener("submit", async e => {
           "Nenhum registro foi encontrado para atualizar. Confira o ID do conteúdo e as permissões do Supabase."
         );
       }
-
     } else {
       result = await tiaflixSupabase
         .from("media_catalog")
@@ -704,25 +676,21 @@ $("mediaForm").addEventListener("submit", async e => {
     );
 
     await loadCatalog();
-
     clearForm();
 
   } catch (error) {
     console.error("Erro ao salvar conteúdo:", error);
-
     message(
       "formMessage",
       error.message || String(error),
       true
     );
-
   } finally {
     submitButton.disabled = false;
   }
 });
 
 $("cancelEdit").addEventListener("click", clearForm);
-
 $("filter").addEventListener("input", renderList);
 
 // ======================================
@@ -736,7 +704,6 @@ document.querySelectorAll(".tab").forEach(btn => {
     );
 
     btn.classList.add("active");
-
     currentFilter = btn.dataset.filter;
 
     renderList();
@@ -816,44 +783,30 @@ function normalizeRecord(record, type, index) {
   return {
     type,
     title,
-
     description: String(
       record.descricao ??
       record.description ??
       record.sinopse ??
       ""
     ),
-
-    year: String(
-      record.ano ?? record.year ?? ""
-    ),
-
+    year: String(record.ano ?? record.year ?? ""),
     category: category.join(", "),
-
     poster,
     backdrop,
-
     video_url: video,
-
-    duration: String(
-      record.duracao ?? record.duration ?? ""
-    ),
-
+    duration: String(record.duracao ?? record.duration ?? ""),
     featured: Boolean(
       record.destaque ?? record.featured ?? false
     ),
-
     external_key:
       slugify(record.id ?? record.slug ?? title) ||
       `${type}-${index}`,
-
     data: record
   };
 }
 
 async function importFile(file, type) {
   const json = JSON.parse(await file.text());
-
   const records = extractRecords(json);
 
   const rows = records.map((record, index) =>
@@ -885,12 +838,10 @@ $("importBtn").addEventListener("click", async () => {
       "Selecione pelo menos um JSON.",
       true
     );
-
     return;
   }
 
   $("importBtn").disabled = true;
-
   message("importMessage", "Importando arquivos...");
 
   try {
@@ -917,44 +868,14 @@ $("importBtn").addEventListener("click", async () => {
       "Falha na importação: " + (error.message || error),
       true
     );
-
   } finally {
     $("importBtn").disabled = false;
   }
 });
 
 // ======================================
-// INICIALIZAÇÃO
+// TOP 10 MANUAL
 // ======================================
-
-(async () => {
-  if (!window.tiaflixSupabase) {
-    message(
-      "formMessage",
-      "Erro ao conectar ao Supabase. Confira supabase.js.",
-      true
-    );
-
-    return;
-  }
-
-  $("dashboardView").hidden = false;
-
-  $("videoUrl").type = "text";
-
-  initializeSeasons(null);
-
-  updateTypeFields();
-
-  await loadCatalog();
-
-})();
-
-// ======================================
-// TIAFLIX — TOP 10 MANUAL
-// ======================================
-
-let top10Items = [];
 
 function createTop10Panel() {
   if ($("top10Panel")) return;
@@ -1019,6 +940,7 @@ function renderTop10Options() {
 
     const number = document.createElement("strong");
     number.textContent = String(position).padStart(2, "0");
+
     number.style.cssText = `
       color:#e50914;
       font-size:24px;
@@ -1027,6 +949,7 @@ function renderTop10Options() {
 
     const select = document.createElement("select");
     select.id = "top10_" + position;
+
     select.style.cssText = `
       flex:1;
       min-width:0;
@@ -1086,7 +1009,8 @@ async function saveTop10() {
   const used = new Set();
 
   for (let position = 1; position <= 10; position++) {
-    const id = $("top10_" + position).value;
+    const select = $("top10_" + position);
+    const id = select ? select.value : "";
 
     if (!id) continue;
 
@@ -1139,9 +1063,34 @@ async function saveTop10() {
       "Erro ao salvar: " + error.message,
       true
     );
-
   } finally {
     button.disabled = false;
     button.textContent = "SALVAR TOP 10";
   }
 }
+
+// ======================================
+// INICIALIZAÇÃO
+// ======================================
+
+(async () => {
+  if (!window.tiaflixSupabase) {
+    message(
+      "formMessage",
+      "Erro ao conectar ao Supabase. Confira supabase.js.",
+      true
+    );
+    return;
+  }
+
+  $("dashboardView").hidden = false;
+  $("videoUrl").type = "text";
+
+  createTop10Panel();
+  initializeSeasons(null);
+  updateTypeFields();
+
+  await loadCatalog();
+  await loadTop10();
+
+})();
