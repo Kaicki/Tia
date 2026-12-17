@@ -949,3 +949,199 @@ $("importBtn").addEventListener("click", async () => {
   await loadCatalog();
 
 })();
+
+// ======================================
+// TIAFLIX — TOP 10 MANUAL
+// ======================================
+
+let top10Items = [];
+
+function createTop10Panel() {
+  if ($("top10Panel")) return;
+
+  const panel = document.createElement("section");
+  panel.id = "top10Panel";
+
+  panel.style.cssText = `
+    background:#111;
+    border:1px solid #292929;
+    border-radius:12px;
+    padding:18px;
+    margin:20px 0;
+    color:white;
+  `;
+
+  panel.innerHTML = `
+    <h2 style="margin:0 0 6px;color:#e50914">
+      TOP 10 TIAFLIX
+    </h2>
+
+    <p style="color:#aaa;font-size:13px">
+      Escolha os filmes e séries e organize as posições.
+    </p>
+
+    <div id="top10Slots"></div>
+
+    <button id="saveTop10" type="button"
+      style="background:#e50914;color:white;border:0;
+      padding:13px 20px;border-radius:7px;width:100%;
+      margin-top:15px;font-weight:bold">
+      SALVAR TOP 10
+    </button>
+
+    <p id="top10Message" style="font-size:13px"></p>
+  `;
+
+  $("dashboardView").prepend(panel);
+
+  $("saveTop10").addEventListener("click", saveTop10);
+}
+
+function renderTop10Options() {
+  const container = $("top10Slots");
+  if (!container) return;
+
+  container.innerHTML = "";
+
+  const sorted = cache.slice().sort((a, b) =>
+    String(a.title).localeCompare(String(b.title), "pt-BR")
+  );
+
+  for (let position = 1; position <= 10; position++) {
+    const row = document.createElement("div");
+
+    row.style.cssText = `
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin:12px 0;
+    `;
+
+    const number = document.createElement("strong");
+    number.textContent = String(position).padStart(2, "0");
+    number.style.cssText = `
+      color:#e50914;
+      font-size:24px;
+      min-width:35px;
+    `;
+
+    const select = document.createElement("select");
+    select.id = "top10_" + position;
+    select.style.cssText = `
+      flex:1;
+      min-width:0;
+      padding:12px;
+      background:#222;
+      color:white;
+      border:1px solid #444;
+      border-radius:7px;
+    `;
+
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "Selecionar filme ou série";
+    select.append(empty);
+
+    sorted.forEach(item => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      option.textContent =
+        (item.type === "movie" ? "Filme: " : "Série: ") +
+        item.title;
+
+      select.append(option);
+    });
+
+    const selected = top10Items.find(
+      item => Number(item.position) === position
+    );
+
+    if (selected) {
+      select.value = selected.media_id;
+    }
+
+    row.append(number, select);
+    container.append(row);
+  }
+}
+
+async function loadTop10() {
+  const { data, error } = await tiaflixSupabase
+    .from("media_top10")
+    .select("position,media_id")
+    .order("position", { ascending: true });
+
+  if (error) {
+    message("top10Message", error.message, true);
+    return;
+  }
+
+  top10Items = data || [];
+  renderTop10Options();
+}
+
+async function saveTop10() {
+  const button = $("saveTop10");
+  const selected = [];
+  const used = new Set();
+
+  for (let position = 1; position <= 10; position++) {
+    const id = $("top10_" + position).value;
+
+    if (!id) continue;
+
+    if (used.has(id)) {
+      message(
+        "top10Message",
+        "Você selecionou o mesmo conteúdo mais de uma vez.",
+        true
+      );
+      return;
+    }
+
+    used.add(id);
+
+    selected.push({
+      position,
+      media_id: id
+    });
+  }
+
+  button.disabled = true;
+  button.textContent = "SALVANDO...";
+
+  try {
+    const { error: deleteError } = await tiaflixSupabase
+      .from("media_top10")
+      .delete()
+      .gte("position", 1);
+
+    if (deleteError) throw deleteError;
+
+    if (selected.length) {
+      const { error: insertError } = await tiaflixSupabase
+        .from("media_top10")
+        .insert(selected);
+
+      if (insertError) throw insertError;
+    }
+
+    top10Items = selected;
+
+    message(
+      "top10Message",
+      "Top 10 atualizado com sucesso!"
+    );
+
+  } catch (error) {
+    message(
+      "top10Message",
+      "Erro ao salvar: " + error.message,
+      true
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "SALVAR TOP 10";
+  }
+}
